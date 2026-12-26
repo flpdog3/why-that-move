@@ -425,7 +425,7 @@ function mistakes(skip = 0) {
   const i = skip % pool.length, { raw } = pool[i], you = new Chess(raw.fen).turn(), x = C.explain(raw, you), old = uciSquares(raw.played);
   const base = { fen: raw.fen, you, title: 'Find a better move', sub: own ? `${mine.length} left to fix` : 'These are practice ones. Add your own game and its mistakes will come here.' };
   const next = [pool.length > 1 ? 'Next one' : 'Again', () => mistakes(i + 1)];
-  const extra = [['Hint', hint], next, ...(own ? [] : [['Add a game', addGame]])]; let hints = 0;
+  const extra = [['Hint', hint], next, ...(own ? [] : [['Add a game', addMine]])]; let hints = 0;
   function hint() { const [f, t] = uciSquares(raw.best.pv[0]); hints++; render({ ...base, onMove: go, text: hints === 1 ? `Look at the ${nameOf(raw.fen, f)} with the ring around it.` : 'Follow the arrow.', ...(hints === 1 ? { marks: { [f]: 'hint' } } : { arrows: [[f, t]] }), buttons: extra }); }
   const win = (u, text) => { if (own) store.set('mistakes', all.map(m => m.raw.fen === raw.fen && m.raw.played === raw.played ? { ...m, fixed: true } : m));
     render({ ...base, fen: after(raw.fen, u), last: uciSquares(u), title: 'You fixed it!', mood: 'super', text, buttons: [[pool.length > 1 ? 'Next one' : 'Again', () => mistakes(own ? i : i + 1), 1], ['Show me why', () => explainMove(raw.fen, u, you, 'Back to my mistakes')]] }); };
@@ -503,7 +503,7 @@ let party = null;
 const myElo = () => store.get('elo', LOW), LADDER = [100, 200, 300, 400, 600, 800, 1000, 1200, 1500, 1800, 2100, 2500, TOP];
 const botName = e => e >= TOP ? 'top strength, about 3200' : e;
 function playMenu() {
-  if (party) return table(); stop();
+  if (party && !party.goal) return table(); party = null; stop();            // a mini-game is not carried over to here
   const pin = store.get('botElo', 0), elo = pin || near(myElo());                // 0 = match me
   choice = { list: ['Match me', ...LADDER.map(e => e >= TOP ? 'Top' : `${e}`)], on: pin ? 1 + LADDER.indexOf(pin) : 0, pick: i => { store.set('botElo', i ? LADDER[i - 1] : 0); playMenu(); } };
   render({ fen: START, you: 'w', title: 'Play the computer', sub: `Your number: ${myElo()}. Computer: ${botName(elo)}.`,

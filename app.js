@@ -61,7 +61,7 @@ function tray(el, c, t) {
   el.innerHTML = `<span>${c === S.you ? 'You' : c === 'w' ? 'White' : 'Black'} took</span><span>${[...t].sort((a, b) => C.COINS[b] - C.COINS[a]).map(p => `<i style='background-image:${IMG[foe + p]}'></i>`).join('')}</span><b><span class="coin"></span>${n}</b>`;
 }
 function draw() {
-  const gal = !atHome && !!S.act?.gal, prog = !atHome && !!S.act?.prog; $('home').hidden = !atHome; $('gal').hidden = !gal; $('prog').hidden = !prog; $('main').hidden = atHome || gal || prog; $('homeb').hidden = atHome; chips(); if (atHome) return;
+  const gal = !atHome && !!S.act?.gal, prog = !atHome && !!S.act?.prog; $('home').hidden = !atHome; $('gal').hidden = !gal; $('prog').hidden = !prog; $('main').hidden = atHome || gal || prog; $('homeb').hidden = atHome; $('guess').hidden = true; chips(); if (atHome) return;      // the question belongs to one move, so every other screen starts without it
   $('act').hidden = !S.act; $('ret').hidden = !S.ret || !!S.act; if (S.act) { $('edit').hidden = true; return drawAct(); }
   $('edit').hidden = !S.edit; if (S.edit) return drawEdit();
   const m = film(), st = m && S.step ? m.line.steps[S.step - 1] : null, nx = m?.line.steps[S.step];
