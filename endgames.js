@@ -524,12 +524,12 @@ async function bestEnd(O, fen) {
   }
   return (await now()(fen, { depth: 18, multipv: 1, ms: 700 }))[0].pv[0];
 }
-const endTile = (O, i) => ({ label: `${i + 1}. ${O.name}`, sub: O.idea, fen: O.fen, you: O.you, ...(has('egKnown', O.id) ? { badge: 'Learned \u2713', tone: 'done' } : has('egSeen', O.id) ? { badge: 'Ready for the test', tone: 'ready' } : {}), go: () => endLesson(i) });
+const endTile = (O, i) => ({ label: `${i + 1}. ${O.name}`, sub: O.idea, fen: O.fen, you: O.you, ...(has('egKnown', O.id) ? { badge: 'Completed \u2713', tone: 'done' } : has('egSeen', O.id) ? { badge: 'Lesson done, test next', tone: 'ready' } : {}), go: () => endLesson(i) });
 function endings() {
   choice = { list: [], on: -1 }; const known = ENDINGS.filter(O => has('egKnown', O.id)).length;
-  gallery({ title: 'Endgames', text: 'Only a few pieces are left. Learn how to win, and how to save a draw. Start at the top and work your way down.', note: `${known} of ${ENDINGS.length} learned. An endgame is learned when you play it in the memory test. Any move that keeps the win, or the draw, is right.`,
+  gallery({ title: 'Endgames', text: 'Only a few pieces are left. Learn how to win, and how to save a draw. Start at the top and work your way down. A green check means it is completed.', note: `${known} of ${ENDINGS.length} completed. An endgame is completed when you play it in the memory test with no help. Any move that keeps the win, or the draw, is right.`,
     buttons: [['Endgame puzzles', () => { mode = 'puzzles'; location.hash = 'puzzles'; kinds('Endgames'); }]],
-    tiles: () => ENDINGS.flatMap((O, i) => [...(!i || ENDINGS[i - 1].group !== O.group ? [{ head: O.group }] : []), endTile(O, i)]) });
+    tiles: () => ENDINGS.flatMap((O, i) => [...(!i || ENDINGS[i - 1].group !== O.group ? [{ head: `${O.group}: ${ENDINGS.filter(X => X.group === O.group && has('egKnown', X.id)).length} of ${ENDINGS.filter(X => X.group === O.group).length} completed` }] : []), endTile(O, i)]) });
 }
 function endLesson(i, how) {
   choice = { list: [], on: -1 }; const O = ENDINGS[i], line = lined(O), isMine = k => line[k]?.color === O.you, goalText = { mate: 'checkmate', queen: 'a new queen', draw: 'a draw', take: `you won the ${O.prize}` }[O.goal];

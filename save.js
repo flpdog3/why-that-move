@@ -1,7 +1,7 @@
 /* Keeps progress on this device. store.get / store.set are used everywhere. How a backup is joined depends on the key: */
 const union = (here, there) => [...new Set([...there, ...here])];   
 const JOIN = {
-  solved: union, opSeen: union, opKnown: union, egSeen: union, egKnown: union,
+  solved: union, opSeen: union, opKnown: union, egSeen: union, egKnown: union, solvedAt: union,
   // every result with its date (see progress.js). Older than 60 days, the rating skills keep one a day, so the log stays small
   log(a, b) { const day = 864e5, old = Date.now() - 60 * day, per = {}, last = new Map(), out = [];
     const l = union(a, b).filter(x => /^[0-9a-z]{6,9},[a-z]+(,\d+){3}$/.test(x)).map(x => { const [t, k] = x.split(','); return { x, k, t: parseInt(t, 36) }; }).sort((p, q) => q.t - p.t);
@@ -9,7 +9,7 @@ const JOIN = {
     return out.reverse(); },
   mistakes: (a, b) => { const m = new Map(); for (const x of [...b, ...a]) { const k = x.raw.fen + x.raw.played, o = m.get(k); m.set(k, o ? { ...o, fixed: o.fixed || x.fixed } : x); } return [...m.values()].sort((x, y) => (y.t || 0) - (x.t || 0)).slice(0, 80); },
 };                                                       // any other key: the newest write wins
-const SOLO = ['solved', 'mistakes', 'log'];                     // big ones get a document each; the rest share "small"
+const SOLO = ['solved', 'mistakes', 'log', 'solvedAt'];                     // big ones get a document each; the rest share "small"
 const LOCAL = ['theme2', 'op'];                          // only matters on this device
 const store = {
   get(k, d) { try { return JSON.parse(localStorage['kc.' + k]) ?? d; } catch { return memo[k] ?? d; } },

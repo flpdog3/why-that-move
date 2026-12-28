@@ -196,7 +196,7 @@ for (const n of store.get('opDone', [])) { const O = OPENINGS.find(o => o.name =
 // some lessons became shorter: what was learned or walked through with the old moves still counts
 function carryOver() { for (const k of ['opSeen', 'opKnown']) { const l = store.get(k, []); if (!l.length) continue; const old = new Map(OPENINGS.filter(O => O.was).map(O => [O.was, keyOf(O)])); if (l.some(x => old.has(x) && !l.includes(old.get(x)))) store.set(k, [...new Set(l.flatMap(x => old.has(x) ? lessonAt.has(x) ? [x, old.get(x)] : [old.get(x)] : [x]))]); } }
 const opTabs = on => { choice = { list: ['All openings', 'My openings', 'My defenses', 'Which opening is this?', 'Which defense is this?'], on, pick: i => [allOpenings, myOpenings, myDefenses, whichOpening, whichDefense][i]() }; };
-const stage = key => has('opKnown', key) ? { badge: 'Learned \u2713', tone: 'done' } : has('opSeen', key) ? { badge: 'Ready for the test', tone: 'ready' } : {};
+const stage = key => has('opKnown', key) ? { badge: 'Completed \u2713', tone: 'done' } : has('opSeen', key) ? { badge: 'Lesson done, test next', tone: 'ready' } : {};
 async function withBook(go) { stop(); carryOver(); const t = ticket;
   if (!book1) { render({ fen: START, you: 'w', title: 'Openings', text: 'Getting the openings.', buttons: [] }, true); try { await names(); } catch { if (t === ticket) noBook(() => withBook(go)); return; } if (t !== ticket) return; }
   go(); }
@@ -296,19 +296,19 @@ function library() {
 }
 const allSeen = () => new Set([...store.get('opSeen', []), ...store.get('opKnown', [])]);
 const seen = (D, all = allSeen()) => D.lines.some(r => all.has(r[1])) || taught(D) && all.has(keyOf(OPENINGS[D.lesson]));
-const learnedIn = l => l.filter(r => has('opKnown', r[1])).length, tick = n => n ? `${n} learned \u2713` : '', badges = (...l) => l.filter(Boolean).join(' \u00b7 ');
+const learnedIn = l => l.filter(r => has('opKnown', r[1])).length, tick = n => n ? `${n} completed \u2713` : '', badges = (...l) => l.filter(Boolean).join(' \u00b7 ');
 // learned = the no-hints test of its lesson is passed
 const learned = X => taught(X) && has('opKnown', keyOf(OPENINGS[X.lesson])), begun = X => taught(X) && has('opSeen', keyOf(OPENINGS[X.lesson]));
 const tally = side => { const l = [...library().items.values()].filter(X => X.side === side), known = new Set(store.get('opKnown', [])); return [l.filter(X => taught(X) && known.has(keyOf(OPENINGS[X.lesson]))).length, l.length]; };
-const inside = X => { const known = new Set(store.get('opKnown', [])); if (!known.size) return ''; const n = X.below.filter(y => taught(y) && known.has(keyOf(OPENINGS[y.lesson]))).length; return n ? `${n} of ${X.below.length} learned inside` : ''; };
-const openingTile = O => ({ label: O.name, sub: ending(O.main), pos: O.main, you: 'w', ...(learned(O) ? { tone: 'done' } : begun(O) ? { tone: 'ready' } : {}), badge: badges(learned(O) ? 'Learned \u2713' : begun(O) && 'Ready for the test', inside(O)), go: () => opening(O.id) });
-const defenseTile = (D, from) => ({ label: D.name, sub: D.id === TRAP ? 'Block the queen before she wins.' : ending(D.main), pos: D.main, you: 'b', ...(learned(D) ? { tone: 'done' } : seen(D) ? { tone: 'ready' } : {}), badge: learned(D) ? 'Learned \u2713' : seen(D) ? 'Seen \u2713' : '', go: () => D.id === TRAP ? guided(D.lesson, from) : defense(D.id, from) });
+const inside = X => { const known = new Set(store.get('opKnown', [])); if (!known.size) return ''; const n = X.below.filter(y => taught(y) && known.has(keyOf(OPENINGS[y.lesson]))).length; return n ? `${n} of ${X.below.length} completed inside` : ''; };
+const openingTile = O => ({ label: O.name, sub: ending(O.main), pos: O.main, you: 'w', ...(learned(O) ? { tone: 'done' } : begun(O) ? { tone: 'ready' } : {}), badge: badges(learned(O) ? 'Completed \u2713' : begun(O) && 'Lesson done, test next', inside(O)), go: () => opening(O.id) });
+const defenseTile = (D, from) => ({ label: D.name, sub: D.id === TRAP ? 'Block the queen before she wins.' : ending(D.main), pos: D.main, you: 'b', ...(learned(D) ? { tone: 'done' } : seen(D) ? { tone: 'ready' } : {}), badge: learned(D) ? 'Completed \u2713' : begun(D) ? 'Lesson done, test next' : seen(D) ? 'Started' : '', go: () => D.id === TRAP ? guided(D.lesson, from) : defense(D.id, from) });
 const lessonTile = (X, home) => taught(X) ? [{ ...guideTile(OPENINGS[X.lesson], X.lesson, home), label: `Lesson: ${X.name}` }] : [];
 const byLength = (a, b) => plies(a[1]) - plies(b[1]), part = (head, l) => l.length ? [{ head }, ...l] : [], first = [['All openings', () => allOpenings()]];
 const isMain = (X, r) => r[0] === X.id || STARTS.includes(r[0]) || !X.roots && X.lines.length === 1, shortLines = (X, home) => [...X.lines.filter(r => isMain(X, r) && !(taught(X) && keyOf(OPENINGS[X.lesson]) === r[1])).sort(byLength).map((r, i) => lineTile(r, !i ? X.name : r[0] !== X.id && STARTS.includes(r[0]) ? r[0] : `${X.name}, longer or by another road`, home))];
 const linesOf = (X, side, home) => X.lines.filter(r => !isMain(X, r) && sideOf(r) === side).sort(byLength).map(r => lineTile(r, r[0].slice(X.id.length + 1).trim(), home));
 
-const tallies = () => { const [a, b] = tally('w'), [c, d] = tally('b'); return ` Learned so far: ${a} of ${b} openings and ${c} of ${d} defenses.`; };
+const tallies = () => { const [a, b] = tally('w'), [c, d] = tally('b'); return ` A green check means it is completed: the memory test was passed with no help. Completed so far: ${a} of ${b} openings and ${c} of ${d} defenses.`; };
 function allOpenings() {
   withBook(() => { opTabs(0); const l = library().first.sort((a, b) => b.stars - a.stars || famous(b) - famous(a) || popular(a, b)), top = l.filter(famous), rest = l.filter(O => !famous(O));
     const ours = r => { const F = shelves().get(family(r[0])); return STARTS.includes(F.name) ? sideOf(r) === 'w' : F.side === 'w'; };
@@ -327,7 +327,7 @@ const pathTo = O => { const l = [], L = library(); for (let x = O; x; x = L.get(
 function opening(id) {
   withBook(() => { opTabs(-1); const L = library(), O = L.get(id), up = L.get(O.up[0]), home = () => opening(id), all = allSeen(), back = [`Back to the ${O.name}`, home], W = L.next(id, 'w'), B = L.next(id, 'b'), short = l => l.length > 16 ? l.filter(famous) : l;
     const tiles = (l, tile, label, text) => { const top = short(l), rest = l.filter(x => !top.includes(x)); return [...top.map(tile), ...(rest.length ? [{ label, sub: `${rest.length} less common ones`, pos: O.main, you: 'w', go: () => { const here = () => more(label, text, [back, ...first], () => rest.map(x => x.side === 'w' ? openingTile(x) : defenseTile(x, here))); here(); } }] : [])]; };
-    gallery({ title: O.name, text: `${up ? `${pathTo(O).join(' \u203a ')}. ` : ''}White's opening: ${numbered(O.main)}.${B.length ? ` ${B.filter(D => seen(D, all)).length} of ${count(B.length, 'defense')} here seen.` : ''}`, buttons: [...(up ? [[`Back to the ${up.name}`, () => opening(up.id)]] : []), ...first],
+    gallery({ title: O.name, text: `${up ? `${pathTo(O).join(' \u203a ')}. ` : ''}White's opening: ${numbered(O.main)}.${B.length ? ` ${B.filter(learned).length} of ${count(B.length, 'defense')} here completed.` : ''}`, buttons: [...(up ? [[`Back to the ${up.name}`, () => opening(up.id)]] : []), ...first],
       tiles: () => [...part(up ? `The moves after the ${up.name}` : '', up && plies(O.main) - plies(up.main) > 1 ? road(O, home) : []), ...part('The Main Idea', lessonTile(O, home)),
         ...part('White Choices from Here', [...tiles(W, openingTile, 'More openings', `Less common openings after the ${O.name}.`), ...linesOf(O, 'w', home)]),
         ...part('Black Choices to Defend', [...tiles(B, D => defenseTile(D, home), 'More defenses', `Less common ways for Black to defend in the ${O.name}.`), ...linesOf(O, 'b', home)]), ...part('Just the first moves, no lesson', shortLines(O, home))] }); });
@@ -337,7 +337,7 @@ function defense(id, from = allOpenings) {
   withBook(() => { opTabs(-1); const L = library(), D = L.get(id), home = () => defense(id, from), then = D.up.flatMap(u => L.next(u, 'w')).filter(O => `${O.main} `.startsWith(`${D.main} `)), short = n => n.slice(D.id.length + 1).trim();
     const choices = side => D.roots ? D.roots.filter(R => R.side === side).sort((a, b) => plies(a.main[1]) - plies(b.main[1]) || b.lines.length - a.lines.length).map(R => R.lines.length === 1 ? lineTile(R.lines[0], short(R.lines[0][0]), home)
       : { label: short(R.name), sub: `${count(R.lines.length, 'line')} inside`, pos: R.main[1], you: 'b', badge: tick(learnedIn(R.lines)), go: () => branch(R, short(R.name), D.name, home) }) : linesOf(D, side, home);
-    gallery({ title: D.name, text: `A defense for Black: ${numbered(D.main)}.${seen(D) ? ' Seen \u2713' : ' Play any line here once and it counts as seen.'}`, buttons: [['Back', from], ...first], search: D.lines.length > 12 ? 'Search in here' : '',
+    gallery({ title: D.name, text: `A defense for Black: ${numbered(D.main)}.${learned(D) ? ' Completed \u2713' : seen(D) ? ' You have started this one.' : ' Play any line here once and it counts as started.'}`, buttons: [['Back', from], ...first], search: D.lines.length > 12 ? 'Search in here' : '',
       tiles: q => q ? D.lines.filter(r => `${r[0]} ${r[1]}`.toLowerCase().includes(q)).sort(byLength).map(r => lineTile(r, short(r[0]) || D.name, home)) : [...part('The Main Idea', lessonTile(D, home)), ...part('White Choices from Here', [...then.map(openingTile), ...choices('w')]), ...part('Black Choices from Here', choices('b')), ...part(D.up.length > 1 ? 'Black can play this in more than one opening' : '', D.up.length > 1 ? D.up.map(u => openingTile(library().get(u))) : []), ...part('Just the first moves, no lesson', shortLines(D, home))] }); });
 }
 /* One choice inside a defense, with more named lines in it */
@@ -354,9 +354,9 @@ function mine(you) {
   withBook(() => { const black = you === 'b', here = black ? myDefenses : myOpenings, ours = key => store.get(key, []).filter(k => youIn(k) === you); opTabs(black ? 2 : 1);
     const known = ours('opKnown'), ready = ours('opSeen').filter(k => !known.includes(k)).reverse(), all = [...known, ...ready], [done, total] = tally(you), fresh = OPENINGS.slice(0, HAND).map((O, i) => ({ O, i })).filter(({ O }) => O.you === you && !all.includes(keyOf(O)));
     const tile = k => { const L = lineOf(k); return { label: L.name, sub: numbered(k), pos: k, you, ...stage(k), go: () => L.O ? lesson({ ...L.O, list: here }) : openLine([L.name, k], here) }; };
-    gallery({ title: black ? 'My defenses' : 'My openings', note: `Learned so far: ${done} of ${total} ${black ? 'defenses' : 'openings'}.`, text: black ? 'You play Black. White moves first, and you find the right answer. Play a defense through once, then take the test with no hints to learn it.' : 'You play White. Play through an opening once, then take the test with no hints to learn it.',
+    gallery({ title: black ? 'My defenses' : 'My openings', note: `Completed so far: ${done} of ${total} ${black ? 'defenses' : 'openings'}.`, text: black ? 'You play Black. White moves first, and you find the right answer. Play a defense through once, then take the test with no hints to learn it.' : 'You play White. Play through an opening once, then take the test with no hints to learn it.',
       buttons: black ? [...(all.length ? [['Answer White', answerWhite, 1]] : []), ...(known.some(k => !/^Stop/.test(lineOf(k).name)) ? [['Which defense is this?', whichDefense, 1]] : []), ['Find a defense', allOpenings]] : known.length ? [['Which opening is this?', whichOpening, 1]] : [['Find an opening', allOpenings, 1]],
-      tiles: () => [...part('Ready for the test', ready.map(tile)), ...part(`Learned: ${known.length}`, [...known].reverse().map(tile)), ...part(all.length ? 'More lessons to try' : 'Nothing here yet. Start with one of these', fresh.map(({ O, i }) => guideTile(O, i, here)))] }); });
+      tiles: () => [...part('Ready for the test', ready.map(tile)), ...part(`Completed: ${known.length}`, [...known].reverse().map(tile)), ...part(all.length ? 'More lessons to try' : 'Nothing here yet. Start with one of these', fresh.map(({ O, i }) => guideTile(O, i, here)))] }); });
 }
 /* Answer White: White's moves come from any of the child's own defenses, so the child must see what White did before choosing. Every answer the child has played is right. */
 function answerWhite() {
@@ -648,6 +648,16 @@ function chunk(name) {
 }
 // A walk is a row of puzzles to go through in order: the stream, or one theme. rows: [{ id, pos, packed, rating, theme }], easiest first
 const toRow = (l, theme) => { const [id, pos, packed, rating, th] = l.split(','); return { id, pos, packed, rating: +rating, theme: th || theme }; };
+/* How many puzzles are solved in each theme and each of its levels. The stream knows its own puzzles. For the rest, solvedAt keeps "id,theme,level" when one is solved,
+   or when a page with older solved ones is opened. { fork: [all, level 1, level 2, ...] } */
+const levelOf = r => Math.max(0, Math.min(book.levels - 1, Math.floor((r.rating - 400) / 200)));
+function solvedPer() {
+  const done = solvedSet(), per = {}, add = (t, lv) => { const l = per[t] ||= Array(book.levels + 1).fill(0); l[0]++; l[lv + 1]++; };
+  for (const r of stream) if (done.has(r.id)) { add(r.theme, levelOf(r)); done.delete(r.id); }
+  for (const x of store.get('solvedAt', [])) { const [id, t, lv] = x.split(','); if (done.delete(id)) add(t, +lv); } return per;
+}
+function placeSolved(rows) { const old = new Set(store.get('solvedAt', []).map(x => x.slice(0, 5))), mine = solvedSet(), fresh = rows.filter(r => mine.has(r.id) && !old.has(r.id) && !inStream(r.id)).map(r => `${r.id},${r.theme},${levelOf(r)}`); if (fresh.length) store.set('solvedAt', [...store.get('solvedAt', []), ...fresh].slice(-10000)); }
+const inStream = id => (stream.ids ||= new Set(stream.map(r => r.id))).has(id), solvedText = n => n ? `${n.toLocaleString('en')} completed \u2713` : '';
 const THEME = id => book.themes.find(t => t.id === id), solvedSet = () => new Set(store.get('solved', []));
 let stream = null, PAGE = 100;
 const wait = (text, b = []) => render({ fen: START, you: 'w', title: 'Puzzles', text, buttons: b }, true);
@@ -714,8 +724,8 @@ function bands() { if (!stream.bands) { stream.bands = []; stream.forEach((r, i)
 const inBand = i => bands().findIndex(b => i >= b.start && i < b.end);
 function path(i) {                                       // i = the puzzle to show; without it, all the steps
   tabs(1); load(() => { const done = solvedSet(), here = streamHere(); if (i >= 0) return stepPage(inBand(i), Math.floor((i - bands()[inBand(i)].start) / PAGE));
-    gallery({ title: 'My path', text: `From easy to hard. ${stream.filter(r => done.has(r.id)).length.toLocaleString('en')} of ${stream.length.toLocaleString('en')} solved. Pick a step.`, buttons: [['Go on', puzzles, 1]], steps: true, note: store.get('later', []).length ? `Coming back later: ${store.get('later', []).map(d => THEME(d.t).name).join(', ')}.` : '',
-      tiles: () => [...(extraNow() ? [{ head: 'Do this first' }, { label: `Extra practice: ${THEME(extraNow().t).name}`, sub: 'More puzzles like one that was tricky', badge: 'Next up', tone: 'ready', go: puzzles }, { head: 'The steps' }] : []), ...bands().map((b, k) => { const n = stream.slice(b.start, b.end).filter(r => done.has(r.id)).length, now = k === inBand(here); return { label: `Step ${k + 1}`, sub: `Rated ${b.from} to ${b.from + 49}. ${(b.end - b.start).toLocaleString('en')} puzzles`, badge: `${n ? `${n} solved \u2713` : ''}${now && !n ? 'You are here' : ''}`, tone: n === b.end - b.start ? 'done' : '', on: now, go: () => stepPage(k, now ? Math.floor((here - b.start) / PAGE) : 0) }; })] }); });
+    gallery({ title: 'My path', text: `From easy to hard. ${stream.filter(r => done.has(r.id)).length.toLocaleString('en')} of ${stream.length.toLocaleString('en')} completed. Pick a step.`, buttons: [['Go on', puzzles, 1]], steps: true, note: store.get('later', []).length ? `Coming back later: ${store.get('later', []).map(d => THEME(d.t).name).join(', ')}.` : '',
+      tiles: () => [...(extraNow() ? [{ head: 'Do this first' }, { label: `Extra practice: ${THEME(extraNow().t).name}`, sub: 'More puzzles like one that was tricky', badge: 'Next up', tone: 'ready', go: puzzles }, { head: 'The steps' }] : []), ...bands().map((b, k) => { const n = stream.slice(b.start, b.end).filter(r => done.has(r.id)).length, now = k === inBand(here); return { label: `Step ${k + 1}`, sub: `Rated ${b.from} to ${b.from + 49}. ${(b.end - b.start).toLocaleString('en')} puzzles`, badge: `${solvedText(n)}${now && !n ? 'You are here' : ''}`, tone: n === b.end - b.start ? 'done' : '', on: now, go: () => stepPage(k, now ? Math.floor((here - b.start) / PAGE) : 0) }; })] }); });
 }
 function stepPage(k, at) {
   tabs(1); load(() => { const b = bands()[k], here = streamHere(), n = Math.ceil((b.end - b.start) / PAGE), from = b.start + at * PAGE, to = Math.min(b.end, from + PAGE), go = (q, a) => stepPage(q, a);
@@ -723,26 +733,26 @@ function stepPage(k, at) {
       buttons: [['Go on', puzzles, 1], ['All the steps', () => path()], ['Easier ones', at ? () => go(k, at - 1) : k ? () => { const p = bands()[k - 1]; go(k - 1, Math.ceil((p.end - p.start) / PAGE) - 1); } : null], ['Harder ones', at < n - 1 ? () => go(k, at + 1) : k < bands().length - 1 ? () => go(k + 1, 0) : null]] }); });
 }
 function kinds(only) {
-  tabs(2); load(() => { const done = solvedSet(), groups = only ? [only] : ['Checkmates', 'Winning pieces', 'Checkmate patterns', 'Clever moves', 'Attack and defence', 'Endgames'];
-    const got = {}, has = {}; stream.forEach(r => { has[r.theme] = (has[r.theme] || 0) + 1; if (done.has(r.id)) got[r.theme] = (got[r.theme] || 0) + 1; });
-    gallery({ title: only ? `${only}: puzzles` : 'Puzzles by theme', text: `All ${book.total.toLocaleString('en')} Lichess puzzles, by their main idea.`, search: 'Search, such as fork or endings', tiles: q => groups.flatMap(g => { const l = book.themes.filter(t => t.group === g && t.name.toLowerCase().includes(q)); return l.length ? [{ head: g }, ...l.map(t => { const ex = stream.pics[t.id] && { pos: stream.pics[t.id] };
-      return { label: t.name, sub: `${t.levels.reduce((a, l) => a + (l?.[0] || 0), 0).toLocaleString('en')} puzzles`, badge: got[t.id] ? `${got[t.id]} of ${has[t.id]} in your stream \u2713` : '', ...(ex ? picOf(ex) : {}), go: () => kind(t) }; })] : []; }) }); });
+  tabs(2); load(() => { const per = solvedPer(), groups = only ? [only] : ['Checkmates', 'Winning pieces', 'Checkmate patterns', 'Clever moves', 'Attack and defence', 'Endgames'];
+    gallery({ title: only ? `${only}: puzzles` : 'Puzzles by theme', text: `All ${book.total.toLocaleString('en')} Lichess puzzles, by their main idea. Each one you solve gets a green check. Completed so far: ${solvedSet().size.toLocaleString('en')}.`, search: 'Search, such as fork or endings', tiles: q => groups.flatMap(g => { const l = book.themes.filter(t => t.group === g && t.name.toLowerCase().includes(q)); return l.length ? [{ head: g }, ...l.map(t => { const ex = stream.pics[t.id] && { pos: stream.pics[t.id] };
+      return { label: t.name, sub: `${t.levels.reduce((a, l) => a + (l?.[0] || 0), 0).toLocaleString('en')} puzzles`, badge: solvedText(per[t.id]?.[0]), ...(ex ? picOf(ex) : {}), go: () => kind(t) }; })] : []; }) }); });
 }
 const fenFrom = r => { const p = r.pos.split(' '); return `${p[0]} ${p[1]} ${p.slice(2).find(x => /[KQkq]/.test(x)) || '-'} ${p.slice(2).find(x => /^[a-h]\d$/.test(x)) || '-'} 0 1`; };
 const picOf = r => { const f = fenFrom(r); return { fen: f, you: foeOf(f.split(' ')[1]) }; };
 // one theme: first the puzzles that are also in the stream, then everything else by level
 function kind(t, at) {
-  tabs(2); load(() => { const rows = stream.filter(r => r.theme === t.id), walk = { name: t.name, rows, all: i => kind(t, Math.floor((i || 0) / PAGE)), allName: `All ${t.name.toLowerCase()} puzzles` }, done = solvedSet(), next = nextIn(rows, -1); at ??= Math.floor(Math.max(0, next) / PAGE);
-    gallery({ title: t.name, text: `${t.about} A check mark means you solved it.`, small: true, buttons: [...(next >= 0 ? [['Start', () => one(walk, next), 1]] : []), ...pages(walk, at, a => kind(t, a)), ['All themes', () => kinds()]],
-      tiles: () => [...(rows.length ? [{ head: `From your puzzle stream: ${rows.filter(r => done.has(r.id)).length.toLocaleString('en')} of ${rows.length.toLocaleString('en')} solved` }, ...numbers(walk, at * PAGE, at * PAGE + PAGE)] : []), { head: 'All of them, from easy to hard' },
-        ...t.levels.map((l, i) => l && { label: `Level ${i + 1}`, sub: `${l[0].toLocaleString('en')} puzzles`, go: () => shelf(t, i, 0, 0) }).filter(Boolean)] }); });
+  tabs(2); load(() => { const rows = stream.filter(r => r.theme === t.id), walk = { name: t.name, rows, all: i => kind(t, Math.floor((i || 0) / PAGE)), allName: `All ${t.name.toLowerCase()} puzzles` }, done = solvedSet(), per = solvedPer()[t.id] || [], next = nextIn(rows, -1); at ??= Math.floor(Math.max(0, next) / PAGE);
+    gallery({ title: t.name, text: `${t.about} A green check means you solved it.`, small: true, buttons: [...(next >= 0 ? [['Start', () => one(walk, next), 1]] : []), ...pages(walk, at, a => kind(t, a)), ['All themes', () => kinds()]],
+      tiles: () => [...(rows.length ? [{ head: `From your puzzle stream: ${rows.filter(r => done.has(r.id)).length.toLocaleString('en')} of ${rows.length.toLocaleString('en')} completed` }, ...numbers(walk, at * PAGE, at * PAGE + PAGE)] : []), { head: 'All of them, from easy to hard' },
+        ...t.levels.map((l, i) => l && { label: `Level ${i + 1}`, sub: `${l[0].toLocaleString('en')} puzzles`, badge: solvedText(per[i + 1]), tone: per[i + 1] >= l[0] ? 'done' : '', go: () => shelf(t, i, 0, 0) }).filter(Boolean)] }); });
 }
 // one level of one theme. A big level is split over several files; "set" says which one
 function shelf(t, lv, set, at, play) {
   tabs(2); load(async tk => { const files = t.levels[lv][1]; wait('Getting these puzzles.'); const lo = lv ? 400 + lv * 200 : 0, hi = lv === book.levels - 1 ? 9999 : 599 + lv * 200, key = `${files[set]}:${lv}`;
     if (shelf.key !== key) { const rows = (await chunk(files[set])).map(l => toRow(l, t.id)).filter(r => r.rating >= lo && r.rating <= hi).sort((a, b) => a.rating - b.rating); if (tk !== ticket) return; shelf.key = key; shelf.rows = rows; }
-    const rows = shelf.rows, walk = { name: t.name, rows, all: i => shelf(t, lv, set, Math.floor((i || 0) / PAGE)), allName: 'See them all' }, go = a => shelf(t, lv, set, a);
-    gallery({ title: `${t.name}, level ${lv + 1}`, text: `${files.length > 1 ? `Set ${set + 1} of ${files.length}. ` : ''}Now showing ${ratings(rows, at)}.`, small: true, tiles: () => numbers(walk, at * PAGE, at * PAGE + PAGE),
+    placeSolved(shelf.rows);
+    const rows = shelf.rows, solvedSet_ = solvedSet(), walk = { name: t.name, rows, all: i => shelf(t, lv, set, Math.floor((i || 0) / PAGE)), allName: 'See them all' }, go = a => shelf(t, lv, set, a);
+    gallery({ title: `${t.name}, level ${lv + 1}`, text: `${files.length > 1 ? `Set ${set + 1} of ${files.length}. ` : ''}Now showing ${ratings(rows, at)}. Completed in this set: ${rows.filter(r => solvedSet_.has(r.id)).length.toLocaleString('en')} of ${rows.length.toLocaleString('en')}.`, small: true, tiles: () => numbers(walk, at * PAGE, at * PAGE + PAGE),
       buttons: [['Start', () => { const p = rows.slice(at * PAGE, at * PAGE + PAGE), k = nextIn(p, -1); one(walk, at * PAGE + Math.max(0, k)); }, 1], ...pages(walk, at, go), ...(files.length > 1 ? [['Another set', () => shelf(t, lv, (set + 1) % files.length, 0)]] : []), [`Back to ${t.name.toLowerCase()}`, () => kind(t)]] }); });
 }
 
@@ -794,7 +804,7 @@ function one(W, i) {
   const speed = W.stream ? [['Easier', i ? to(false) : null], ['Harder', to(true)]] : W.extra ? [['Back to my path', () => { putOff(); load(onPath); }]] : [];
   drill({ fen, moves, you, title: W.stream ? 'Find the best move' : T.name, sub: W.extra ? `Extra practice. ${X?.back ? 'This idea is back for another go.' : `Number ${Math.min(MOST, (X?.n || 0) + 1)} of up to ${MOST}.`}` : `${num}${before ? ' You solved this one before. \u2713' : ''}`, note, back: 'Back to the puzzle', anyMate: true, tools: [['Skip', skip], ...speed, [W.allName, () => W.all(i)]], onHint: slip,
     lead: 'Watch the last move.', ask: k => k === 1 ? `You are ${side(you)}. ${W.stream ? 'What is your best move?' : T.ask}` : 'Good! Keep going. What next?', good: () => pickOne(CHEER), wrong: () => { slip(); return 'Not that one. Look again!'; },
-    done: (end, last) => { if (!slips) { count(1); if (W.extra) store.set('extra', null); } if (path_ && !before) store.set('pathN', doneOnPath() + 1); const more = path_ && extraNow(), news = !path_ ? '' : more ? (W.extra ? ' Let\'s try one more like it.' : ' That one was tricky, so here are some more like it.') : W.extra ? (slips ? ' Good work! This idea will come back later. Now on with your path.' : ' You\'ve got it! Now on with your path.') : ''; if (!before) store.set('solved', [...store.get('solved', []), r.id].slice(-30000)); const mate = new Chess(end).isCheckmate(), n = solvedSet(); run = slips ? 0 : run + 1; const jump = W.stream && run >= 5 && to(true);
+    done: (end, last) => { if (!slips) { count(1); if (W.extra) store.set('extra', null); } if (path_ && !before) store.set('pathN', doneOnPath() + 1); const more = path_ && extraNow(), news = !path_ ? '' : more ? (W.extra ? ' Let\'s try one more like it.' : ' That one was tricky, so here are some more like it.') : W.extra ? (slips ? ' Good work! This idea will come back later. Now on with your path.' : ' You\'ve got it! Now on with your path.') : ''; if (!before) store.set('solved', [...store.get('solved', []), r.id].slice(-30000)); placeSolved([r]); const mate = new Chess(end).isCheckmate(), n = solvedSet(); run = slips ? 0 : run + 1; const jump = W.stream && run >= 5 && to(true);
       render({ fen: end, you, last, note, title: 'You solved it!', mood: 'super', sub: W.extra ? `Extra practice: ${T.name}` : W.stream ? `${W.rows.filter(x => n.has(x.id)).length.toLocaleString('en')} solved on your path.${run > 1 ? ` ${run} in a row with no help!` : ''}` : `${W.rows.filter(x => n.has(x.id)).length} solved here.`, text: `${pickOne(CHEER)} ${mate ? "It's checkmate!" : `The idea was: ${T.name.toLowerCase()}. ${T.about}`}${news}`,
         buttons: [[more && !W.extra ? 'More like this' : 'Next puzzle', go, 1], ...(jump ? [['Try harder ones', jump]] : []), ['Show me why', () => explainMove(first, moves[1], you, 'Back to the puzzle')], [W.allName, () => W.all(i)]] }); } });
 }

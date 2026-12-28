@@ -2,6 +2,16 @@
 
 Newest first.
 
+## Version 1.5 (December 28, 2026)
+
+### New
+
+- **Green checks for everything that is completed** in Openings, Puzzles and Endgames.
+  - An opening, defense or endgame is completed when the memory test is passed with no help. After only the lesson it says "Lesson done, test next".
+  - A puzzle is completed when it is solved.
+- **Counts of what is completed**: in each endgame group, and for each puzzle theme and level.
+- Everything completed before this update is marked too. Older puzzles from "By theme" are added to the counts when their page is opened.
+
 ## Version 1.4 (December 28, 2026)
 
 ### New
