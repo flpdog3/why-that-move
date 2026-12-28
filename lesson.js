@@ -67,10 +67,10 @@ async function similar(theme, rating, n) {
 }
 function practise(what, game) {
   if (what[0] === '#') { location.hash = what.slice(1); return; }
-  const back_ = () => game === 'progress' ? (location.hash = 'progress') : game && Games.get(game) ? openGame(game) : (location.hash = 'explain');
+  const back_ = () => game === 'progress' || game === 'endings' ? (location.hash = game) : game && Games.get(game) ? openGame(game) : (location.hash = 'explain');
   S.ret = null; mode = 'puzzles'; atHome = false; if (location.hash !== '#puzzles') location.hash = 'puzzles';
   tabs(-1); load(async t => { wait('Finding puzzles for you.'); const rows = await similar(what, numOf('puz'), 5); if (t !== ticket) return; if (!rows.length) return wait('You have solved all of these!', [['Back', back_, 1]]);
-    one({ name: 'Practice', rows, all: back_, allName: game && game !== 'progress' ? 'Back to my game' : 'Back' }, 0); });
+    one({ name: 'Practice', rows, all: back_, allName: game && !MODES[game] ? 'Back to my game' : 'Back' }, 0); });
 }
 
 /* ---------- "What was the other side trying to do?" ---------- */

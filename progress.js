@@ -7,6 +7,7 @@ const SKILLS = {
   safe: { name: 'Is it safe?', kind: 'elo', from: 200, go: 'safe', what: 'Spotting every piece that could be taken. Harder boards count for more.' },
   plan: { name: 'Guessing the plan', kind: 'pct', go: 'games', what: 'Right answers to "What was the other side trying to do?" when going through a game. There are three answers, so pure guessing gets about 33%.' },
   open: { name: 'Openings from memory', kind: 'pct', go: 'openings', what: 'Moves remembered first time in the memory test.' },
+  endg: { name: 'Endgames from memory', kind: 'pct', go: 'endings', what: 'Right moves first time in the endgame tests. Every move that keeps the win, or the draw, counts as right.' },
   name: { name: 'Naming openings and defenses', kind: 'pct', go: 'openings', what: 'Right on the first guess in "Which opening is this?" and "Which defense is this?".' },
   pawn: { name: 'Pawn race', kind: 'elo', from: 200, go: 'mini', mini: 1, what: 'Like Play the computer: the computer gets stronger or easier to match.' },
   coins: { name: 'Coin hunt', kind: 'pct', go: 'mini', mini: 0, what: '100% means every coin in the fewest moves possible.' },
@@ -83,7 +84,7 @@ function drawProgress() {
       const now = l[l.length - 1], from = l.filter(x => x.t < Date.now() - 30 * DAY).pop(), solid = pct ? l.slice(4) : l, best = solid.reduce((a, x) => !a || x.v > a.v ? x : a, null);
       const num = el('p', 'pnum', now.v + u); if (pct) num.append(el('small', '', l.length > 1 ? ` average of the last ${Math.min(5, l.length)}` : '')); card.append(num);
       const bits = []; if (best && l.length > 1) bits.push(best.v > now.v ? `Best: ${best.v}${u}, on ${dayOf(best.t)}.` : 'This is the best so far.'); if (from) bits.push(`A month ago: ${from.v}${u}.`); bits.push(`${unit(l.length)}, the last one ${ago(now.t)}.`);
-      if (k === 'open') bits.push(`${store.get('opKnown', []).length} learned.`); if (k === 'puz') bits.push(`${store.get('solved', []).length.toLocaleString('en')} solved in all.`);
+      if (k === 'open') bits.push(`${store.get('opKnown', []).length} learned.`); if (k === 'endg') bits.push(`${store.get('egKnown', []).length} of ${ENDINGS.length} learned.`); if (k === 'puz') bits.push(`${store.get('solved', []).length.toLocaleString('en')} solved in all.`);
       card.append(el('p', 'pline', bits.join(' ')));
       const show = progSpan ? l.filter(x => x.t >= Date.now() - 30 * DAY) : l; if (show.length > 1) card.append(chart(show, pct, s.name)); else if (progSpan && !show.length) card.append(el('p', 'pline', 'Nothing in the last 30 days.'));
     } else if (k === 'puz' && store.get('solved', []).length) card.append(el('p', 'pline', `${store.get('solved', []).length.toLocaleString('en')} solved before results were kept.`));

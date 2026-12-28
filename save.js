@@ -1,7 +1,7 @@
 /* Keeps progress on this device. store.get / store.set are used everywhere. How a backup is joined depends on the key: */
 const union = (here, there) => [...new Set([...there, ...here])];   
 const JOIN = {
-  solved: union, opSeen: union, opKnown: union,
+  solved: union, opSeen: union, opKnown: union, egSeen: union, egKnown: union,
   // every result with its date (see progress.js). Older than 60 days, the rating skills keep one a day, so the log stays small
   log(a, b) { const day = 864e5, old = Date.now() - 60 * day, per = {}, last = new Map(), out = [];
     const l = union(a, b).filter(x => /^[0-9a-z]{6,9},[a-z]+(,\d+){3}$/.test(x)).map(x => { const [t, k] = x.split(','); return { x, k, t: parseInt(t, 36) }; }).sort((p, q) => q.t - p.t);

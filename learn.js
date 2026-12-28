@@ -16,6 +16,7 @@ const MODES = {
   play: ['Play the computer', 'It gets stronger as you do.', pic([['wk', 1, 1, 1.5], ['bk', 3, 1, 1.5]]), () => playMenu()],
   openings: ['Openings', 'Hear each move, then play it on the board.', pic([['wp', 2, 1], ['wn', 3, 1], ['wb', 0, 1], ['wk', 2, 2], ['wq', 1, 2], ['wr', 4, 2], ['bp', 2, 0]]), () => allOpenings()],
   puzzles: ['Puzzles', 'From easy to hard, one at a time.', pic([['wr', 0, 0], ['bk', 4, 0], ['bp', 3, 1], ['bp', 4, 1], ['wk', 1, 2]], ln(.9, .5, 3, .5, '#d42a1c')), () => puzzles()],
+  endings: ['Endgames', 'Learn how to win when only a few pieces are left.', pic([['bk', 2, 0], ['wk', 2, 1.6], ['wp', 3.4, 1.7]], ln(3.9, 1.6, 3.9, .3, '#00876f')), () => endings()],
   explain: ['Explain a move', 'See why a move is good or bad. Add your own game here.', pic([['wn', 1, 2], ['bq', 2, 0], ['bk', 4, 0]], ln(1.7, 2.2, 2.3, 1.1, '#00876f')), () => openExplain()],
   mistakes: ['Fix my mistakes', 'Try again on moves from your games.', pic([['wq', 1, 1, 1.2], ['bn', 3, 0], ['bp', 4, 1]], ln(1.7, 1.2, 3.2, .8, '#d42a1c') + ln(1.7, 1.8, 3.4, 2.4, '#00876f')), () => mistakes()],
   safe: ['Is it safe?', 'Find the pieces that could be taken.', pic([['wb', 1, 1], ['br', 1, 0], ['wn', 3, 1], ['wp', 2, 2]], ringAt(1.5, 1.5, '#d42a1c') + ringAt(3.5, 1.5, '#00876f')), () => safe(store.get('safePick', 0))],
@@ -73,7 +74,8 @@ function drawAct() {
     b.innerHTML = (x === 0 ? `<small class="r">${sq[1]}</small>` : '') + (y === 7 ? `<small class="f">${sq[0]}</small>` : '');
     b.setAttribute('aria-label', sq + (p ? `, ${side(p.color).toLowerCase()} ${C.NAME[p.type]}` : A.coins?.includes(sq) ? ', coin' : ', empty') + (k === 'on' ? ', picked' : ''));
   }
-  let g = (A.coins || []).map(q => { const [x, y] = xy(q); return coin(x + .5, y + .5); }).join('');
+  let g = A.box ? (() => { const [x, y] = xy(A.box[0]), [X, Y] = xy(A.box[1]), a = Math.min(x, X), b = Math.min(y, Y); return `<rect x="${a + .06}" y="${b + .06}" width="${Math.abs(x - X) + .88}" height="${Math.abs(y - Y) + .88}" rx=".15" fill="#ffd338" fill-opacity=".28" stroke="#ff9d00" stroke-width=".1"/>`; })() : '';
+  g += (A.coins || []).map(q => { const [x, y] = xy(q); return coin(x + .5, y + .5); }).join('');
   for (const [q, k] of Object.entries(A.marks || {})) { const [x, y] = xy(q); if (k !== 'on') g += ringAt(x + .5, y + .5, k === 'good' ? '#00a884' : k === 'hint' ? '#ff9d00' : '#e8402a'); }
   $('arr').innerHTML = g + (A.arrows || []).map(([f, t, col]) => arrow(f, t, col || '#d96b00')).join('');
   $('top').innerHTML = $('bot').innerHTML = '';
@@ -720,10 +722,10 @@ function stepPage(k, at) {
     gallery({ title: `Step ${k + 1} of my path`, text: `Puzzles ${(from + 1).toLocaleString('en')} to ${to.toLocaleString('en')} of ${stream.length.toLocaleString('en')}. This step is rated ${b.from} to ${b.from + 49}.`, small: true, tiles: () => numbers(streamWalk(), from, to, here),
       buttons: [['Go on', puzzles, 1], ['All the steps', () => path()], ['Easier ones', at ? () => go(k, at - 1) : k ? () => { const p = bands()[k - 1]; go(k - 1, Math.ceil((p.end - p.start) / PAGE) - 1); } : null], ['Harder ones', at < n - 1 ? () => go(k, at + 1) : k < bands().length - 1 ? () => go(k + 1, 0) : null]] }); });
 }
-function kinds() {
-  tabs(2); load(() => { const done = solvedSet(), groups = ['Checkmates', 'Winning pieces', 'Checkmate patterns', 'Clever moves', 'Attack and defence', 'Endgames'];
+function kinds(only) {
+  tabs(2); load(() => { const done = solvedSet(), groups = only ? [only] : ['Checkmates', 'Winning pieces', 'Checkmate patterns', 'Clever moves', 'Attack and defence', 'Endgames'];
     const got = {}, has = {}; stream.forEach(r => { has[r.theme] = (has[r.theme] || 0) + 1; if (done.has(r.id)) got[r.theme] = (got[r.theme] || 0) + 1; });
-    gallery({ title: 'Puzzles by theme', text: `All ${book.total.toLocaleString('en')} Lichess puzzles, by their main idea.`, search: 'Search, such as fork or endings', tiles: q => groups.flatMap(g => { const l = book.themes.filter(t => t.group === g && t.name.toLowerCase().includes(q)); return l.length ? [{ head: g }, ...l.map(t => { const ex = stream.pics[t.id] && { pos: stream.pics[t.id] };
+    gallery({ title: only ? `${only}: puzzles` : 'Puzzles by theme', text: `All ${book.total.toLocaleString('en')} Lichess puzzles, by their main idea.`, search: 'Search, such as fork or endings', tiles: q => groups.flatMap(g => { const l = book.themes.filter(t => t.group === g && t.name.toLowerCase().includes(q)); return l.length ? [{ head: g }, ...l.map(t => { const ex = stream.pics[t.id] && { pos: stream.pics[t.id] };
       return { label: t.name, sub: `${t.levels.reduce((a, l) => a + (l?.[0] || 0), 0).toLocaleString('en')} puzzles`, badge: got[t.id] ? `${got[t.id]} of ${has[t.id]} in your stream \u2713` : '', ...(ex ? picOf(ex) : {}), go: () => kind(t) }; })] : []; }) }); });
 }
 const fenFrom = r => { const p = r.pos.split(' '); return `${p[0]} ${p[1]} ${p.slice(2).find(x => /[KQkq]/.test(x)) || '-'} ${p.slice(2).find(x => /^[a-h]\d$/.test(x)) || '-'} 0 1`; };
@@ -731,7 +733,7 @@ const picOf = r => { const f = fenFrom(r); return { fen: f, you: foeOf(f.split('
 // one theme: first the puzzles that are also in the stream, then everything else by level
 function kind(t, at) {
   tabs(2); load(() => { const rows = stream.filter(r => r.theme === t.id), walk = { name: t.name, rows, all: i => kind(t, Math.floor((i || 0) / PAGE)), allName: `All ${t.name.toLowerCase()} puzzles` }, done = solvedSet(), next = nextIn(rows, -1); at ??= Math.floor(Math.max(0, next) / PAGE);
-    gallery({ title: t.name, text: `${t.about} A check mark means you solved it.`, small: true, buttons: [...(next >= 0 ? [['Start', () => one(walk, next), 1]] : []), ...pages(walk, at, a => kind(t, a)), ['All themes', kinds]],
+    gallery({ title: t.name, text: `${t.about} A check mark means you solved it.`, small: true, buttons: [...(next >= 0 ? [['Start', () => one(walk, next), 1]] : []), ...pages(walk, at, a => kind(t, a)), ['All themes', () => kinds()]],
       tiles: () => [...(rows.length ? [{ head: `From your puzzle stream: ${rows.filter(r => done.has(r.id)).length.toLocaleString('en')} of ${rows.length.toLocaleString('en')} solved` }, ...numbers(walk, at * PAGE, at * PAGE + PAGE)] : []), { head: 'All of them, from easy to hard' },
         ...t.levels.map((l, i) => l && { label: `Level ${i + 1}`, sub: `${l[0].toLocaleString('en')} puzzles`, go: () => shelf(t, i, 0, 0) }).filter(Boolean)] }); });
 }
